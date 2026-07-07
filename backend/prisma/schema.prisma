@@ -1,0 +1,130 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          Int       @id @default(autoincrement())
+  username    String    @unique
+  email       String    @unique
+  password    String
+  role        Role      @default(SEEKER)
+  phoneNumber String?
+  avatar      String?
+  createdAt   DateTime  @default(now())
+
+  kos         Kos[]
+  requests    Request[]
+  bookings    Booking[] @relation("SeekerBookings")
+}
+
+enum Role {
+  OWNER
+  SEEKER
+}
+
+model Kos {
+  id          Int       @id @default(autoincrement())
+  owner       User      @relation(fields: [ownerId], references: [id])
+  ownerId     Int
+  title       String
+  address     String
+  city        String
+  price       Int
+  roomType    RoomType
+  facilities  String?
+  coverImage  String?
+  isAvailable Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+
+  rooms       Room[]
+  requests    Request[]
+  bookings    Booking[]
+}
+
+enum RoomType {
+  PUTRA
+  PUTRI
+  CAMPUR
+}
+
+model Room {
+  id         Int       @id @default(autoincrement())
+  kos        Kos       @relation(fields: [kosId], references: [id], onDelete: Cascade)
+  kosId      Int
+  roomNumber String
+  isOccupied Boolean   @default(false)
+  sizeM2     Float?
+  bookings   Booking[]
+}
+
+model Request {
+  id        Int           @id @default(autoincrement())
+  seeker    User          @relation(fields: [seekerId], references: [id])
+  seekerId  Int
+  kos       Kos           @relation(fields: [kosId], references: [id])
+  kosId     Int
+  message   String?
+  status    RequestStatus @default(PENDING)
+  createdAt DateTime      @default(now())
+}
+
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Booking {
+  id          Int           @id @default(autoincrement())
+  seeker      User          @relation("SeekerBookings", fields: [seekerId], references: [id])
+  seekerId    Int
+  kos         Kos           @relation(fields: [kosId], references: [id])
+  kosId       Int
+  room        Room?         @relation(fields: [roomId], references: [id])
+  roomId      Int?
+  checkInDate DateTime
+  duration    Int
+  totalPrice  Int
+  status      BookingStatus @default(PENDING)
+  createdAt   DateTime      @default(now())
+  payment     Payment?
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}
+
+model Payment {
+  id            Int           @id @default(autoincrement())
+  booking       Booking       @relation(fields: [bookingId], references: [id])
+  bookingId     Int           @unique
+  method        PaymentMethod
+  amount        Int
+  uniqueCode    Int
+  totalAmount   Int
+  accountNumber String
+  status        PaymentStatus @default(WAITING)
+  expiredAt     DateTime
+  paidAt        DateTime?
+  createdAt     DateTime      @default(now())
+}
+
+enum PaymentMethod {
+  BCA
+  BNI
+  MANDIRI
+  BRI
+}
+
+enum PaymentStatus {
+  WAITING
+  PAID
+  EXPIRED
+}
